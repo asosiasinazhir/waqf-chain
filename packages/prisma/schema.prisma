@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model LedgerBlock {
+  id         String   @id @default(cuid())
+  index      Int      @unique @default(autoincrement())
+  prevHash   String
+  data       Json
+  hash       String   @unique
+  timestamp  DateTime @default(now())
+  signature  String?
+  merkleRoot String?
+  createdAt  DateTime @default(now())
+
+  @@index([index])
+  @@index([hash])
+  @@index([timestamp])
+}
+
+model Program {
+  id              String      @id @default(cuid())
+  name            String
+  slug            String      @unique
+  type            ProgramType @default(WAKAF_PRODUKTIF)
+  allocationRatio Json        @default("{\"program\":50,\"reinvestasi\":40,\"operasional\":10}")
+  status          Status      @default(ACTIVE)
+  description     String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+}
+
+model Asset {
+  id        String        @id @default(cuid())
+  name      String
+  slug      String        @unique
+  category  AssetCategory @default(LIKUID)
+  bookValue Decimal       @db.Decimal(18, 2)
+  location  String?
+  evidenceUrl String?
+  status    AssetStatus   @default(ACTIVE)
+  programId String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model NazhirConfig {
+  id               String   @id @default(cuid())
+  orgName          String
+  orgSlug          String   @unique
+  logoUrl          String?
+  primaryColor     String   @default("#16a34a")
+  secondaryColor   String   @default("#0f766e")
+  footerText       String?
+  currency         String   @default("IDR")
+  timezone         String   @default("Asia/Jakarta")
+  locale           String   @default("id")
+  gitRepo          String?
+  blockchainAnchor Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+enum ProgramType {
+  WAKAF_PRODUKTIF
+  PENDIDIKAN
+  MASJID
+  CSR
+  UMUM
+}
+
+enum Status {
+  ACTIVE
+  ARCHIVED
+  DRAFT
+}
+
+enum AssetCategory {
+  FISIK
+  LIKUID
+  INVESTASI_SYARIAH
+}
+
+enum AssetStatus {
+  ACTIVE
+  DISPOSED
+  PENDING
+}

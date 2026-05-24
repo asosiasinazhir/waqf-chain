@@ -1,0 +1,27 @@
+{
+  "name": "waqf-chain",
+  "version": "0.1.0-alpha",
+  "private": true,
+  "description": "Open source immutable ledger for nazhir transparency",
+  "scripts": {
+    "build": "pnpm -r build",
+    "dev": "pnpm -r dev",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "db:migrate": "pnpm --filter @waqf/prisma migrate",
+    "db:studio": "pnpm --filter @waqf/prisma studio",
+    "cli": "pnpm --filter @waqf/cli",
+    "api": "pnpm --filter @waqf/api",
+    "dashboard": "pnpm --filter @waqf/dashboard"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0",
+    "turbo": "^1.13.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

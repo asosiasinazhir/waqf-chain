@@ -1,0 +1,25 @@
+{
+  "name": "@waqf/cli",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "waqf": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "test": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@waqf/core": "workspace:*",
+    "@waqf/prisma": "workspace:*",
+    "commander": "^12.0.0",
+    "@clack/prompts": "^0.7.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.10.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}

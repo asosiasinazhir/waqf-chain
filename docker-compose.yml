@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: waqf-db
+    environment:
+      POSTGRES_USER: waqf
+      POSTGRES_PASSWORD: waqf_secret
+      POSTGRES_DB: waqf_chain
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waqf -d waqf_chain"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  storage:
+    image: minio/minio:latest
+    container_name: waqf-storage
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: waqf
+      MINIO_ROOT_PASSWORD: waqf_secret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+volumes:
+  postgres_data:
+  minio_data:
