@@ -1,66 +1,41 @@
-# 🟢 WAQF CHAIN
+# waqf-chain
 
-**Immutable ledger + Public dashboard for Nazhir transparency.**
+> Immutable ledger & public dashboard for transparent waqf (Islamic endowment) reporting — every rupiah entrusted to a nazhir becomes auditable by anyone, forever.
 
-WAQF CHAIN is an open-source, self-hosted solution designed to provide absolute transparency for waqf (Islamic endowment) management. Initiated by [Asosiasi Nazhir Indonesia (ANI)](https://ani.id), it empowers Nazhirs worldwide to build trust through verifiable, tamper-proof reporting.
+**Stack:** TypeScript · Next.js 14 · Hono · PostgreSQL · Prisma · Redis · Docker · pnpm monorepo
 
----
+## Why this exists
 
-## 🚀 Features
+Indonesian waqf institutions manage billions in public trust, yet most reporting is opaque annual PDFs. waqf-chain turns every transaction into a hash-chained, tamper-evident ledger entry surfaced through a public dashboard — donors verify fund flows without taking the nazhir's word for it. Built for the BWI Smart Nazhir Ecosystem.
 
--   **🔗 Immutable Ledger:** SHA-256 chained data structure ensuring record integrity.
--   **📊 Public Dashboard:** Real-time transparency for donors and stakeholders.
--   **🛠 CLI-First Workflow:** Powerful terminal tools for recording and verifying transactions.
--   **🏢 Multi-Program Support:** Manage various waqf categories (Productive, Education, Masjid, etc.).
--   **📦 Zero Vendor Lock-in:** Completely open-source (AGPL-3.0) and self-hostable.
+## Monorepo layout
 
-## 🏗 Tech Stack
+| App / Package | Role |
+| --- | --- |
+| `apps/api` | Hono REST API (port 3001) — Prisma PostgreSQL + Redis |
+| `apps/dashboard` | Next.js 14 public transparency dashboard (port 3000) |
+| `apps/cli` | Node.js ops CLI for nazhir staff |
+| `packages/prisma` | Schema + client (`@waqf/prisma`) |
+| `packages/config` | Shared env loader (`@waqf/config`) |
 
--   **Monorepo:** [PNPM Workspaces](https://pnpm.io/workspaces)
--   **Core:** TypeScript, SHA-256, Merkle Trees
--   **Backend:** [Hono.js](https://hono.dev/) (Fast, lightweight API)
--   **Frontend:** [Next.js 14](https://nextjs.org/) + [Tailwind CSS](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/)
--   **Database:** [PostgreSQL](https://www.postgresql.org/) + [Prisma ORM](https://www.prisma.io/)
--   **CLI:** [Commander.js](https://github.com/tj/commander.js) + [Clack](https://github.com/natemoo-re/clack)
+## Quickstart (dev)
 
-## 🚦 Quick Start
-
-### 1. Clone & Setup
 ```bash
-git clone https://github.com/ridloabelian/waqf-chain.git
-cd waqf-chain
 pnpm install
+cp .env.example .env
+docker compose up -d            # postgres + redis
+pnpm db:migrate
+pnpm dev                        # api (3001) + dashboard (3000)
 ```
 
-### 2. Infrastructure
-Spin up the database using Docker:
-```bash
-docker compose up -d
-```
+## Production (VPS / GCP)
 
-### 3. Initialize & Run
-```bash
-# Setup your Nazhir configuration
-pnpm --filter @waqf/cli run dev init
+- `docker-compose.prod.yml` — API + dashboard + Postgres + Redis.
+- `deploy/nginx.conf` — reverse proxy `api.waqf-chain.online` / `app.waqf-chain.online`.
+- GitHub Actions (`.github/workflows/deploy.yml`) — build & push to GHCR, deploy via SSH.
 
-# Start the API
-pnpm --filter @waqf/api dev
+Required GitHub secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_SSH_PORT`, `DATABASE_URL`, `REDIS_URL`, `NEXT_PUBLIC_API_URL`.
 
-# Start the Dashboard
-pnpm --filter @waqf/dashboard dev
-```
+## Status
 
-## 🛠 CLI Usage
-
-The `waqf` CLI is the heart of the system for Nazhirs:
-
--   `waqf init`: Configure your organization.
--   `waqf record`: Add a new transaction (Income/Expense) to the ledger.
--   `waqf verify`: Audit the entire chain for any tampering.
-
-## 📄 License
-
-Distributed under the **AGPL-3.0 License**. See `LICENSE` for more information. All improvements must remain open-source to benefit the global Ummah.
-
----
-Built with 💚 for the global Nazhir community.
+Alpha — ledger schema, API, dashboard, and deploy pipeline in place. Roadmap: public verification API, multi-nazhir tenancy, BWI report export.
