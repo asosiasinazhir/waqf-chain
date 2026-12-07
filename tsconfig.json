@@ -13,10 +13,7 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "outDir": "./dist",
-    "rootDir": ".",
-    "composite": true
+    "resolveJsonModule": true
   },
   "exclude": ["node_modules", "dist"]
 }

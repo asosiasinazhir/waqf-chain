@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  verify:
     runs-on: ubuntu-latest
 
     services:
@@ -25,6 +25,9 @@ jobs:
         ports:
           - 5432:5432
 
+    env:
+      DATABASE_URL: postgresql://waqf:waqf_secret@localhost:5432/waqf_chain
+
     steps:
       - uses: actions/checkout@v4
 
@@ -37,11 +40,10 @@ jobs:
           node-version: 20
           cache: 'pnpm'
 
-      - run: pnpm install
-      - run: pnpm --filter @waqf/prisma db:generate
-      - run: pnpm --filter @waqf/prisma db:migrate
-        env:
-          DATABASE_URL: postgresql://waqf:waqf_secret@localhost:5432/waqf_chain
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: pnpm db:generate
+      - run: pnpm db:deploy
+      - run: pnpm db:seed
+      - run: pnpm build
+      - run: pnpm lint
       - run: pnpm test
-        env:
-          DATABASE_URL: postgresql://waqf:waqf_secret@localhost:5432/waqf_chain

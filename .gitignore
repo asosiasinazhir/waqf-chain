@@ -1,4 +1,11 @@
 node_modules/
 .pnpm-store/
 dist/
+.next/
+*.tsbuildinfo
+.turbo/
+coverage/
+*.log
 .env
+.env.local
+anchors/

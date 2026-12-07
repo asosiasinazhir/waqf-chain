@@ -1,12 +1,12 @@
-.PHONY: dev build test lint db-up db-down clean install
+.PHONY: dev build test lint db-up db-down db-generate db-migrate db-deploy db-seed db-studio clean install cli api dashboard
 
 install:
 	pnpm install
-	pnpm --filter @waqf/prisma db:generate
+	pnpm db:generate
 
 dev:
 	docker compose up -d
-	pnpm -r dev
+	pnpm dev
 
 db-up:
 	docker compose up -d db storage
@@ -14,30 +14,39 @@ db-up:
 db-down:
 	docker compose down
 
+db-generate:
+	pnpm db:generate
+
 db-migrate:
-	pnpm --filter @waqf/prisma db:migrate
+	pnpm db:migrate
+
+db-deploy:
+	pnpm db:deploy
+
+db-seed:
+	pnpm db:seed
 
 db-studio:
-	pnpm --filter @waqf/prisma db:studio
+	pnpm db:studio
 
 build:
-	pnpm -r build
+	pnpm build
 
 test:
-	pnpm -r test
+	pnpm test
 
 lint:
-	pnpm -r lint
+	pnpm lint
 
 clean:
 	docker compose down -v
 	rm -rf apps/*/dist packages/*/dist apps/*/.next
 
 cli:
-	pnpm --filter @waqf/cli
+	pnpm cli
 
 api:
-	pnpm --filter @waqf/api
+	pnpm api
 
-seed:
-	pnpm --filter @waqf/prisma db:seed
+dashboard:
+	pnpm dashboard

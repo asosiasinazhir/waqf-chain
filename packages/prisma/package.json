@@ -2,20 +2,34 @@
   "name": "@waqf/prisma",
   "version": "0.1.0",
   "private": true,
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "prisma": {
+    "schema": "./schema.prisma",
+    "seed": "tsx src/seed.ts"
+  },
   "scripts": {
-    "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:push": "prisma db push",
     "db:studio": "prisma studio",
     "db:seed": "tsx src/seed.ts",
-    "build": "tsc --noEmit",
+    "build": "tsc",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0"
   },
   "devDependencies": {
+    "@waqf/core": "workspace:*",
     "prisma": "^5.14.0",
     "tsx": "^4.10.0",
     "typescript": "^5.4.0"

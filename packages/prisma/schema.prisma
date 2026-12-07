@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
 }
 
 datasource db {
@@ -8,62 +9,93 @@ datasource db {
 }
 
 model LedgerBlock {
-  id         String   @id @default(cuid())
-  index      Int      @unique @default(autoincrement())
-  prevHash   String
-  data       Json
-  hash       String   @unique
-  timestamp  DateTime @default(now())
-  signature  String?
-  merkleRoot String?
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  index       Int      @unique
+  prevHash    String
+  data        Json
+  hash        String   @unique
+  timestamp   DateTime @default(now())
+  signature   String?
+  merkleRoot  String?
+  programId   String?
+  blockType   String?
+  fundAccount String?
+  program     Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
 
   @@index([index])
   @@index([hash])
   @@index([timestamp])
+  @@index([programId])
+  @@index([blockType])
 }
 
 model Program {
-  id              String      @id @default(cuid())
+  id              String        @id @default(cuid())
   name            String
-  slug            String      @unique
-  type            ProgramType @default(WAKAF_PRODUKTIF)
-  allocationRatio Json        @default("{\"program\":50,\"reinvestasi\":40,\"operasional\":10}")
-  status          Status      @default(ACTIVE)
+  slug            String        @unique
+  type            ProgramType   @default(WAKAF_PRODUKTIF)
+  allocationRatio Json          @default("{\"program\":50,\"reinvestasi\":40,\"operasional\":10}")
+  targetAmount    Decimal?      @db.Decimal(18, 2)
+  status          Status        @default(ACTIVE)
   description     String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  assets          Asset[]
+  blocks          LedgerBlock[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }
 
 model Asset {
-  id        String        @id @default(cuid())
-  name      String
-  slug      String        @unique
-  category  AssetCategory @default(LIKUID)
-  bookValue Decimal       @db.Decimal(18, 2)
-  location  String?
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  category    AssetCategory @default(LIKUID)
+  bookValue   Decimal       @db.Decimal(18, 2)
+  location    String?
   evidenceUrl String?
-  status    AssetStatus   @default(ACTIVE)
-  programId String?
-  createdAt DateTime      @default(now())
-  updatedAt DateTime      @updatedAt
+  status      AssetStatus   @default(ACTIVE)
+  programId   String?
+  program     Program?      @relation(fields: [programId], references: [id], onDelete: SetNull)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([programId])
 }
 
 model NazhirConfig {
-  id               String   @id @default(cuid())
-  orgName          String
-  orgSlug          String   @unique
-  logoUrl          String?
-  primaryColor     String   @default("#16a34a")
-  secondaryColor   String   @default("#0f766e")
-  footerText       String?
-  currency         String   @default("IDR")
-  timezone         String   @default("Asia/Jakarta")
-  locale           String   @default("id")
-  gitRepo          String?
-  blockchainAnchor Boolean  @default(false)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  orgName            String
+  orgSlug            String   @unique
+  registrationNumber String?
+  logoUrl            String?
+  primaryColor       String   @default("#16a34a")
+  secondaryColor     String   @default("#0f766e")
+  footerText         String?
+  currency           String   @default("IDR")
+  timezone           String   @default("Asia/Jakarta")
+  locale             String   @default("id")
+  gitRepo            String?
+  publicKey          String?
+  blockchainAnchor   Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model AnchorRecord {
+  id             String       @id @default(cuid())
+  merkleRoot     String
+  fromBlockIndex Int
+  toBlockIndex   Int
+  blockCount     Int
+  provider       AnchorTarget
+  externalRef    String
+  externalUrl    String?
+  payload        Json?
+  anchoredAt     DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+
+  @@index([merkleRoot])
+  @@index([anchoredAt])
 }
 
 enum ProgramType {
@@ -90,4 +122,10 @@ enum AssetStatus {
   ACTIVE
   DISPOSED
   PENDING
+}
+
+enum AnchorTarget {
+  FILE
+  GITHUB
+  POLYGON
 }
