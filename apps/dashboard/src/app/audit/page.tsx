@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { AuditVerifier } from '@/components/AuditVerifier';
+import { GovernanceBundleVerifier } from '@/components/GovernanceBundleVerifier';
 import { getAnchors, getBlocks, getChainVerification } from '@/lib/api';
 import { formatDateID, shortHash } from '@/lib/format';
 
@@ -82,6 +83,9 @@ export default async function AuditPage() {
       >
         <AuditVerifier recentBlocks={blocksRes.blocks} />
       </Suspense>
+
+      {/* Governance Bundle Zero-Trust Verifier */}
+      <GovernanceBundleVerifier />
 
       {/* External Anchor History */}
       <section className="space-y-4">

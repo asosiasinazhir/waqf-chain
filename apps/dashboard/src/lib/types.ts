@@ -253,3 +253,60 @@ export interface LpjReportResponse {
   };
   reportHash: string;
 }
+
+export interface WaqfGovernancePolicySnapshot {
+  policy_epoch: number;
+  updated_at_utc: string;
+  frozen_stages: string[];
+  max_nazhir_share_ratio: number;
+  require_full_mdr_subsidy: boolean;
+  block_odoo_mutations: boolean;
+  policy_hash: string;
+}
+
+export interface WaqfGovernanceAuditEntry {
+  index: number;
+  timestamp_utc: string;
+  stage: string;
+  node: string;
+  schemes: string[];
+  status: string;
+  payload_hash: string;
+  prev_hash: string;
+  record_hash: string;
+  policy_epoch?: number | null;
+  grant_id?: string | null;
+  decision?: string | null;
+}
+
+export interface WaqfGovernanceAnchorBundle {
+  contract: string;
+  bundle_id: string;
+  node_id: string;
+  exported_at_utc: string;
+  genesis_hash: string;
+  entry_count: number;
+  head_record_hash: string;
+  sub_ledger_merkle_root: string;
+  policy_snapshot: WaqfGovernancePolicySnapshot;
+  entries: WaqfGovernanceAuditEntry[];
+  bundle_digest: string;
+}
+
+export interface GovernanceVerificationIssue {
+  code: string;
+  message: string;
+  entryIndex?: number;
+}
+
+export interface GovernanceVerificationResult {
+  valid: boolean;
+  bundleId: string;
+  nodeId: string;
+  policyEpoch: number;
+  entryCount: number;
+  headRecordHash: string;
+  subLedgerMerkleRoot: string;
+  bundleDigest: string;
+  errors: GovernanceVerificationIssue[];
+}

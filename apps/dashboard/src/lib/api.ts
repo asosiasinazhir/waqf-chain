@@ -4,9 +4,11 @@ import type {
   BlockVerificationResponse,
   ChainVerificationResponse,
   DashboardStatsResponse,
+  GovernanceVerificationResult,
   LedgerBlock,
   LpjReportResponse,
   ProgramItem,
+  WaqfGovernanceAnchorBundle,
 } from './types';
 
 function getServerBaseUrl(): string {
@@ -128,4 +130,43 @@ export async function getLpjReport(
   if (params.from) sp.set('from', params.from);
   if (params.to) sp.set('to', params.to);
   return fetchJson<LpjReportResponse>(`/api/v1/reports/lpj?${sp.toString()}`, clientSide);
+}
+
+export async function verifyGovernanceBundleApi(
+  bundle: WaqfGovernanceAnchorBundle,
+  clientSide = true
+): Promise<{
+  reachable: boolean;
+  httpStatus: number;
+  data: GovernanceVerificationResult | null;
+  error: string | null;
+}> {
+  const baseUrl = clientSide ? '' : getServerBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/api/v1/governance/verify-bundle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bundle),
+      cache: 'no-store',
+    });
+    const json = (await res.json()) as {
+      success?: boolean;
+      data?: GovernanceVerificationResult;
+      error?: string;
+    };
+    const reachable = res.status !== 502 && res.status !== 503 && res.status !== 504;
+    return {
+      reachable,
+      httpStatus: res.status,
+      data: json.data ?? null,
+      error: res.ok && json.success ? null : json.error || `HTTP ${res.status}`,
+    };
+  } catch (err) {
+    return {
+      reachable: false,
+      httpStatus: 0,
+      data: null,
+      error: err instanceof Error ? err.message : 'API backend tidak terjangkau',
+    };
+  }
 }
