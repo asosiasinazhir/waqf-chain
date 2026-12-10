@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { Command } from 'commander';
 import { cancel, intro, isCancel, outro, text } from '@clack/prompts';
 import {
@@ -11,11 +11,13 @@ import {
   validateBlockCompliance,
   verifyBlockSignature,
   verifyChain,
+  verifyGovernanceAnchorBundle,
   type AkadType,
   type BlockData,
   type BlockType,
   type FundAccountType,
   type LedgerBlock as CoreLedgerBlock,
+  type WaqfGovernanceAnchorBundle,
 } from '@waqf/core';
 import { loadConfig } from '@waqf/config';
 import {
@@ -139,6 +141,12 @@ function toCoreBlocks(
     signature: r.signature,
     merkleRoot: r.merkleRoot,
   }));
+}
+
+export async function verifyGovernanceFile(filePath: string) {
+  const rawText = await readFile(filePath, 'utf8');
+  const parsed = JSON.parse(rawText) as WaqfGovernanceAnchorBundle;
+  return verifyGovernanceAnchorBundle(parsed);
 }
 
 export function createCliProgram(createPrisma = () => new PrismaClient()): Command {
@@ -476,6 +484,40 @@ export function createCliProgram(createPrisma = () => new PrismaClient()): Comma
         console.log(`   Merkle Root: ${result.merkleRoot}`);
       } finally {
         await prisma.$disconnect();
+      }
+    });
+
+  // VERIFY GOVERNANCE BUNDLE COMMAND
+  cli
+    .command('verify-governance')
+    .description('Verify a waqf-governance-anchor-v1 NAEOS audit bundle JSON file')
+    .argument('<file>', 'Path to waqf-governance-anchor-v1 JSON bundle file')
+    .option('--json', 'Output JSON verification report')
+    .action(async (file: string, options: { json?: boolean }) => {
+      try {
+        const res = await verifyGovernanceFile(file);
+        if (options.json) {
+          console.log(JSON.stringify(res, null, 2));
+        } else if (res.valid) {
+          console.log(
+            `✅ Governance bundle valid (${res.bundleId}, epoch=${res.policyEpoch}, entries=${res.entryCount})`
+          );
+          console.log(`   Sub-Ledger Merkle: ${res.subLedgerMerkleRoot}`);
+          console.log(`   Bundle Digest:     ${res.bundleDigest}`);
+        } else {
+          console.error(`❌ Governance bundle invalid (${res.bundleId}):`);
+          for (const err of res.errors) {
+            console.error(`   - [${err.code}] ${err.message}`);
+          }
+        }
+        if (!res.valid) {
+          process.exitCode = 1;
+        }
+      } catch (err) {
+        console.error(
+          `❌ Failed to verify governance bundle: ${err instanceof Error ? err.message : String(err)}`
+        );
+        process.exitCode = 1;
       }
     });
 

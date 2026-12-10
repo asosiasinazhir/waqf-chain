@@ -11,6 +11,7 @@ import {
   verifyBlockIntegrity,
   verifyBlockSignature,
   verifyChain,
+  verifyGovernanceAnchorBundle,
   verifyMerkleProof,
   type BlockData,
 } from '@waqf/core';
@@ -32,10 +33,12 @@ import {
   type LedgerRepository,
 } from './repository.js';
 import {
+  anchorGovernanceBundleRequestSchema,
   createAnchorSchema,
   createAssetSchema,
   createBlockSchema,
   createProgramSchema,
+  governanceAnchorBundleSchema,
   updateAssetSchema,
   updateConfigSchema,
   updateProgramSchema,
@@ -549,6 +552,104 @@ export function createApp({
     });
 
     return c.json({ success: true, data: saved }, 201);
+  });
+
+  // Agentic Governance Anchor Bundle Verifier & Ledger Anchoring (waqf-governance-anchor-v1)
+  app.post('/api/v1/governance/verify-bundle', async (c) => {
+    const raw = await readJsonBody(c.req.raw);
+    const candidate =
+      raw && typeof raw === 'object' && 'bundle' in raw
+        ? (raw as { bundle: unknown }).bundle
+        : raw;
+    const bundle = governanceAnchorBundleSchema.parse(candidate);
+    const verification = verifyGovernanceAnchorBundle(bundle);
+    if (!verification.valid) {
+      return c.json(
+        {
+          success: false,
+          error: 'Governance bundle failed cryptographic or Sharia policy verification.',
+          data: verification,
+        },
+        422
+      );
+    }
+    return c.json({ success: true, data: verification });
+  });
+
+  app.post('/api/v1/governance/anchor-bundle', writeGuard, async (c) => {
+    const parsed = anchorGovernanceBundleRequestSchema.parse(
+      await readJsonBody(c.req.raw)
+    );
+    const verification = verifyGovernanceAnchorBundle(parsed.bundle);
+    if (!verification.valid) {
+      return c.json(
+        {
+          success: false,
+          error: 'Governance bundle failed cryptographic or Sharia policy verification.',
+          verification,
+        },
+        422
+      );
+    }
+
+    const program = await repo.findProgramById(parsed.programId);
+    if (!program) {
+      throw new NotFoundError(`Program '${parsed.programId}' not found.`);
+    }
+
+    const bundle = parsed.bundle;
+    const snap = bundle.policy_snapshot;
+    const blockData: BlockData = {
+      type: 'MDR_SUBSIDY',
+      programId: parsed.programId,
+      amount: 1,
+      currency: 'IDR',
+      fundAccount: 'OPERASIONAL_NAZHIR',
+      source: 'waqf-agentic-workflow',
+      description:
+        parsed.description?.trim() ||
+        `NAEOS governance anchor ${bundle.bundle_id} (node=${bundle.node_id}, epoch=${snap.policy_epoch}, entries=${bundle.entry_count})`,
+      evidenceHash: bundle.bundle_digest.toLowerCase(),
+      metadata: {
+        governanceAnchor: {
+          contract: bundle.contract,
+          bundle_id: bundle.bundle_id,
+          node_id: bundle.node_id,
+          policy_epoch: snap.policy_epoch,
+          policy_hash: snap.policy_hash.toLowerCase(),
+          entry_count: bundle.entry_count,
+          head_record_hash: bundle.head_record_hash.toLowerCase(),
+          sub_ledger_merkle_root: bundle.sub_ledger_merkle_root.toLowerCase(),
+        },
+      },
+    };
+
+    const compliance = validateBlockCompliance(blockData);
+    if (!compliance.compliant) {
+      return c.json(
+        {
+          success: false,
+          error: 'Governance anchor block violates ANI / PSAK 112 compliance rules.',
+          compliance,
+        },
+        422
+      );
+    }
+
+    const block = await repo.appendBlock({
+      data: blockData,
+      signingPrivateKey: config.signingPrivateKey,
+    });
+
+    return c.json(
+      {
+        success: true,
+        data: block,
+        verification,
+        compliance,
+      },
+      201
+    );
   });
 
   // LPJ BWI / PSAK 112 Report Export

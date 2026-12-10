@@ -3,7 +3,16 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { loadConfig, type WaqfConfig } from '@waqf/config';
-import { computeSubLedgerMerkleRoot, generateSigningKeyPair } from '@waqf/core';
+import {
+  computeGovernanceBundleDigest,
+  computeGovernanceEntryRecordHash,
+  computeSubLedgerMerkleRoot,
+  generateSigningKeyPair,
+  GENESIS_PREV_HASH,
+  sha256,
+  type WaqfGovernanceAnchorBundle,
+  type WaqfGovernanceAuditEntry,
+} from '@waqf/core';
 import { createApp } from './app.js';
 import { InMemoryLedgerRepository } from './repository.js';
 
@@ -263,6 +272,104 @@ describe('@waqf/api integration', () => {
     const tamperedChain = (await (await app.request('/api/v1/verify/chain')).json()) as any;
     expect(tamperedChain.data.valid).toBe(false);
     expect(tamperedChain.data.brokenAtIndex).toBe(1);
+
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  it('verifies and anchors waqf-governance-anchor-v1 bundles into compliant chain blocks', async () => {
+    const progRes = await app.request('/api/v1/programs', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        name: 'Wakaf Governance Anchor Program',
+        slug: 'wakaf-governance-anchor',
+        type: 'WAKAF_PRODUKTIF',
+      }),
+    });
+    expect(progRes.status).toBe(201);
+    const programId = ((await progRes.json()) as any).data.id;
+
+    const entry0Draft: WaqfGovernanceAuditEntry = {
+      index: 0,
+      timestamp_utc: '2026-12-10T14:00:01+00:00',
+      stage: 'penerimaan',
+      node: 'node-b',
+      schemes: ['SKEMA-1'],
+      status: 'ok',
+      payload_hash: sha256('gov-stage-0'),
+      prev_hash: GENESIS_PREV_HASH,
+      record_hash: '',
+      policy_epoch: 1,
+      grant_id: 'grant-api-1',
+      decision: 'allow',
+    };
+    entry0Draft.record_hash = computeGovernanceEntryRecordHash(entry0Draft, 'python');
+    const entries = [entry0Draft];
+    const subLedgerMerkleRoot = computeSubLedgerMerkleRoot(
+      entries.map((e) => e.record_hash)
+    );
+    const baseBundle: Omit<WaqfGovernanceAnchorBundle, 'bundle_digest'> = {
+      contract: 'waqf-governance-anchor-v1',
+      bundle_id: 'gov-1-api',
+      node_id: 'node-a',
+      exported_at_utc: '2026-12-10T14:00:02+00:00',
+      genesis_hash: GENESIS_PREV_HASH,
+      entry_count: 1,
+      head_record_hash: entry0Draft.record_hash,
+      sub_ledger_merkle_root: subLedgerMerkleRoot,
+      policy_snapshot: {
+        policy_epoch: 1,
+        updated_at_utc: '2026-12-10T14:00:00+00:00',
+        frozen_stages: [],
+        max_nazhir_share_ratio: 0.1,
+        require_full_mdr_subsidy: true,
+        block_odoo_mutations: false,
+        policy_hash: sha256('gov-policy-1'),
+      },
+      entries,
+    };
+    const validBundle: WaqfGovernanceAnchorBundle = {
+      ...baseBundle,
+      bundle_digest: computeGovernanceBundleDigest(baseBundle),
+    };
+
+    const verifyOk = await app.request('/api/v1/governance/verify-bundle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validBundle),
+    });
+    expect(verifyOk.status).toBe(200);
+    expect(((await verifyOk.json()) as any).data.valid).toBe(true);
+
+    const verifyBad = await app.request('/api/v1/governance/verify-bundle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...validBundle, bundle_digest: '0'.repeat(64) }),
+    });
+    expect(verifyBad.status).toBe(422);
+
+    const unauthAnchor = await app.request('/api/v1/governance/anchor-bundle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ programId, bundle: validBundle }),
+    });
+    expect(unauthAnchor.status).toBe(401);
+
+    const anchorOk = await app.request('/api/v1/governance/anchor-bundle', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ programId, bundle: validBundle }),
+    });
+    expect(anchorOk.status).toBe(201);
+    const anchoredJson = (await anchorOk.json()) as any;
+    expect(anchoredJson.data.data.evidenceHash).toBe(validBundle.bundle_digest);
+    expect(anchoredJson.data.data.source).toBe('waqf-agentic-workflow');
+    expect(anchoredJson.data.data.metadata.governanceAnchor.bundle_id).toBe('gov-1-api');
+    expect(anchoredJson.compliance.compliant).toBe(true);
+
+    const chainVerify = (await (await app.request('/api/v1/verify/chain')).json()) as any;
+    expect(chainVerify.data.valid).toBe(true);
+    expect(chainVerify.data.totalBlocks).toBe(1);
 
     rmSync(tempDir, { recursive: true, force: true });
   });

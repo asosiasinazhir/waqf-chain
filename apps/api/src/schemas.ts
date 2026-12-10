@@ -158,3 +158,48 @@ export const verifyProofSchema = z.object({
 export const createAnchorSchema = z.object({
   provider: z.enum(['FILE', 'GITHUB', 'POLYGON']).optional(),
 });
+
+export const governancePolicySnapshotSchema = z.object({
+  policy_epoch: z.number().int(),
+  updated_at_utc: z.string().min(1),
+  frozen_stages: z.array(z.string()),
+  max_nazhir_share_ratio: z.number().finite(),
+  require_full_mdr_subsidy: z.boolean(),
+  block_odoo_mutations: z.boolean(),
+  policy_hash: z.string().min(1),
+});
+
+export const governanceAuditEntrySchema = z.object({
+  index: z.number().int(),
+  timestamp_utc: z.string().min(1),
+  stage: z.string().min(1),
+  node: z.string().min(1),
+  schemes: z.array(z.string()),
+  status: z.string().min(1),
+  payload_hash: z.string().min(1),
+  prev_hash: z.string().min(1),
+  record_hash: z.string().min(1),
+  policy_epoch: z.number().int().nullable().optional(),
+  grant_id: z.string().nullable().optional(),
+  decision: z.string().nullable().optional(),
+});
+
+export const governanceAnchorBundleSchema = z.object({
+  contract: z.string().min(1),
+  bundle_id: z.string(),
+  node_id: z.string(),
+  exported_at_utc: z.string().min(1),
+  genesis_hash: z.string(),
+  entry_count: z.number().int(),
+  head_record_hash: z.string(),
+  sub_ledger_merkle_root: z.string(),
+  policy_snapshot: governancePolicySnapshotSchema,
+  entries: z.array(governanceAuditEntrySchema),
+  bundle_digest: z.string(),
+});
+
+export const anchorGovernanceBundleRequestSchema = z.object({
+  programId: z.string().min(1),
+  description: z.string().max(1000).optional(),
+  bundle: governanceAnchorBundleSchema,
+});
