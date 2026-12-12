@@ -19,12 +19,12 @@
     "@waqf/core": "workspace:*",
     "@waqf/lpj": "workspace:*",
     "@waqf/prisma": "workspace:*",
-    "commander": "^12.0.0"
+    "commander": "^12.1.0"
   },
   "devDependencies": {
-    "@types/node": "^20.12.0",
-    "tsx": "^4.10.0",
-    "typescript": "^5.4.0",
-    "vitest": "^1.6.0"
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
   }
 }

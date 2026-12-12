@@ -26,12 +26,12 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "^5.14.0"
+    "@prisma/client": "^5.22.0"
   },
   "devDependencies": {
     "@waqf/core": "workspace:*",
-    "prisma": "^5.14.0",
-    "tsx": "^4.10.0",
-    "typescript": "^5.4.0"
+    "prisma": "^5.22.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
   }
 }

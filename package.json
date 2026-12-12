@@ -18,10 +18,10 @@
     "dashboard": "pnpm --filter @waqf/dashboard"
   },
   "devDependencies": {
-    "@types/node": "^20.12.0",
-    "typescript": "^5.4.0",
-    "vitest": "^1.6.0",
-    "turbo": "^1.13.0"
+    "@types/node": "^20.19.43",
+    "turbo": "^1.13.4",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
   },
   "engines": {
     "node": ">=20.0.0",
